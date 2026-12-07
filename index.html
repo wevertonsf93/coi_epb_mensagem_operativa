@@ -16,6 +16,7 @@
         --blue: #38bdf8;
         --blue-700: #0ea5e9;
         --danger: #ef4444;
+        --danger-900: #7f1d1d;
         --amber: #f59e0b;
         --amber-700: #d97706;
         --purple: #a855f7;
@@ -37,6 +38,18 @@
           #070b16 100%
         );
         color: var(--text);
+      }
+      .top-alert {
+        background: linear-gradient(90deg, #991b1b, #dc2626, #991b1b);
+        color: #ffffff;
+        border: 1px solid #f87171;
+        border-radius: 10px;
+        padding: 12px 18px;
+        margin-bottom: 20px;
+        text-align: center;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        box-shadow: 0 8px 24px rgba(239, 68, 68, 0.25);
       }
       h1 {
         margin: 0 0 12px 0;
@@ -296,6 +309,10 @@
   </head>
   <body>
     <div class="container">
+      <div class="top-alert" role="alert">
+        ATENÇÃO: INFORMAR APENAS DESARMES E RELIGAMENTOS COM MAIS DE 1000 CLIENTES AFETADOS.
+      </div>
+
       <h1>Mensagem Operacional</h1>
       <div class="subtitle">Padrão Mensagem Operativa</div>
 
@@ -312,7 +329,7 @@
         <!-- Controle principal -->
         <div class="panel">
           <div class="grid">
-            <div class="field half">
+            <div class="field third">
               <label>Tipo de informação</label>
               <select id="tipo">
                 <option value="">Selecione</option>
@@ -326,12 +343,22 @@
                 Escolha o tipo para exibir os campos específicos.
               </div>
             </div>
-            <div class="field half">
+            <div class="field third">
               <label>Visual do texto</label>
               <select id="visual">
                 <option value="padrao">Padrão</option>
                 <option value="marcadores">Com marcadores</option>
               </select>
+            </div>
+            <div class="field third">
+              <label for="incidenteDistribuicao">Número do incidente (apenas números)</label>
+              <input
+                type="text"
+                id="incidenteDistribuicao"
+                inputmode="numeric"
+                placeholder="Ex.: 143189174"
+              />
+              <div class="note">Saída: INC 143189174</div>
             </div>
           </div>
           <div class="row">
@@ -1050,12 +1077,12 @@
         </div>
       </div>
 
-      <!-- Seção TRANSMISSÃO (mantida igual) -->
+      <!-- Seção TRANSMISSÃO -->
       <div id="sec-transmissao" class="hidden">
         <!-- Controle principal para Transmissão -->
         <div class="panel">
           <div class="grid">
-            <div class="field half">
+            <div class="field third">
               <label>Tipo de informação</label>
               <select id="tipoTransmissao">
                 <option value="">Selecione</option>
@@ -1071,12 +1098,22 @@
                 Escolha o tipo para exibir os campos específicos.
               </div>
             </div>
-            <div class="field half">
+            <div class="field third">
               <label>Visual do texto</label>
               <select id="visualTransmissao">
                 <option value="padrao">Padrão</option>
                 <option value="marcadores">Com marcadores</option>
               </select>
+            </div>
+            <div class="field third">
+              <label for="incidenteTransmissao">Número do incidente (apenas números)</label>
+              <input
+                type="text"
+                id="incidenteTransmissao"
+                inputmode="numeric"
+                placeholder="Ex.: 143189174"
+              />
+              <div class="note">Saída: INC 143189174</div>
             </div>
           </div>
           <div class="row">
@@ -1732,7 +1769,6 @@
           ],
         },
         Oeste: {
-         
           CJZ: [
             { sigla: "CJZ", nome: "CAJAZEIRAS" },
             { sigla: "SPX", nome: "SÃO JOÃO DO RIO DO PEIXE" },
@@ -1756,7 +1792,6 @@
             { sigla: "SZA", nome: "SOUSA" },
             { sigla: "URN", nome: "UIRAUNA" },
             { sigla: "SGL", nome: "SÃO GONÇALO" },
-            
           ],
           PTS: [
             { sigla: "PTS", nome: "PATOS" },
@@ -1816,7 +1851,7 @@
         CTE: ["L1", "L2", "L3", "L4"],
         PCI: ["L1", "L2", "L3"],
         DIN: ["L1", "L2", "L3", "L4"],
-        BNR: ["L1", "L2", "L3", "L4", "L5", "L6"], // Bananeiras
+        BNR: ["L1", "L2", "L3", "L4", "L5", "L6"],
         GBA: ["L1", "L2", "L3", "L4", "L5", "L6", "L7"],
         PLS: ["L1", "L2", "L3", "L4", "L5", "L6"],
 
@@ -1860,6 +1895,28 @@
       // Variável global para armazenar os dados do último desarme
       let ultimoDesarme = null;
       let tipoMensagemAtual = "distribuicao"; // 'distribuicao' ou 'transmissao'
+
+      // ==================== FUNÇÕES DE INCIDENTE ====================
+
+      function sanitizarApenasNumerosInput(input) {
+        input.value = input.value.replace(/\D/g, "");
+      }
+
+      function obterLinhaIncidenteFormatada() {
+        const idCampo =
+          tipoMensagemAtual === "distribuicao"
+            ? "incidenteDistribuicao"
+            : "incidenteTransmissao";
+        const el = document.getElementById(idCampo);
+        const digitos = (el?.value || "").replace(/\D/g, "");
+        return digitos ? `INC ${digitos}` : "";
+      }
+
+      function anexarIncidenteNaSaida(texto) {
+        const linhaInc = obterLinhaIncidenteFormatada();
+        if (!linhaInc) return texto;
+        return `${texto.trimEnd()}\n${linhaInc}\n`;
+      }
 
       // ==================== FUNÇÕES PRINCIPAIS ====================
 
@@ -2164,17 +2221,16 @@
         document.getElementById("saida").textContent = "";
       }
 
-      // Função para obter as fases selecionadas
+      // Funções para obter fases selecionadas
       function obterFasesSelecionadas() {
         const fases = [];
         if (document.getElementById("faseA")?.checked) fases.push("A");
         if (document.getElementById("faseB")?.checked) fases.push("B");
         if (document.getElementById("faseC")?.checked) fases.push("C");
         if (document.getElementById("faseN")?.checked) fases.push("N");
-        return fases.join(""); // Retorna as fases concatenadas (ex.: "ABC", "BN", etc.)
+        return fases.join("");
       }
 
-      // Função para obter as fases selecionadas na falta de fase
       function obterFasesSelecionadasFaltaFase() {
         const fases = [];
         if (document.getElementById("faseAFaltaFase")?.checked) fases.push("A");
@@ -2184,7 +2240,6 @@
         return fases.join("");
       }
 
-      // Função para obter as fases selecionadas na transmissão
       function obterFasesSelecionadasTransmissao() {
         const fases = [];
         if (document.getElementById("faseATransmissao")?.checked)
@@ -2198,7 +2253,6 @@
         return fases.join("");
       }
 
-      // Função para obter as fases selecionadas no desarme de linha
       function obterFasesSelecionadasDesarmeLinha() {
         const fases = [];
         if (document.getElementById("faseADesarmeLinha")?.checked)
@@ -2212,7 +2266,6 @@
         return fases.join("");
       }
 
-      // Função para obter as fases selecionadas no religamento
       function obterFasesSelecionadasReligamento() {
         const fases = [];
         if (document.getElementById("faseAReligamento")?.checked)
@@ -2226,7 +2279,6 @@
         return fases.join("");
       }
 
-      // Função para obter as fases selecionadas no RA C/ SUCESSO
       function obterFasesSelecionadasRaSucesso() {
         const fases = [];
         if (document.getElementById("faseARaSucesso")?.checked) fases.push("A");
@@ -2265,41 +2317,32 @@
         if (tipo === "parcial") {
           document.getElementById("regionalParcial").value =
             ultimoDesarme.regional;
-          // Dispara o evento para carregar os polos
           carregarPolos("Parcial");
-          // Aguarda um pouco para garantir que os polos foram carregados antes de selecionar
           setTimeout(() => {
             document.getElementById("poloParcial").value = ultimoDesarme.polo;
-            // Dispara o evento para carregar as SEDs
             carregarSEDs("Parcial");
             setTimeout(() => {
               document.getElementById("sedParcial").value = ultimoDesarme.sed;
               document.getElementById("equipParcial").value =
                 ultimoDesarme.equip;
-              // Atualiza as linhas para a SED selecionada
               atualizarLinhasParaSED("Parcial");
             }, 100);
           }, 100);
         } else if (tipo === "total") {
           document.getElementById("regionalTotal").value =
             ultimoDesarme.regional;
-          // Dispara o evento para carregar os polos
           carregarPolos("Total");
-          // Aguarda um pouco para garantir que os polos foram carregados antes de selecionar
           setTimeout(() => {
             document.getElementById("poloTotal").value = ultimoDesarme.polo;
-            // Dispara o evento para carregar as SEDs
             carregarSEDs("Total");
             setTimeout(() => {
               document.getElementById("sedTotal").value = ultimoDesarme.sed;
               document.getElementById("equipTotal").value = ultimoDesarme.equip;
-              // Atualiza as linhas para a SED selecionada
               atualizarLinhasParaSED("Total");
             }, 100);
           }, 100);
         }
 
-        // Mostra uma mensagem de confirmação
         alert(
           `Dados do último desarme aplicados: ${ultimoDesarme.regional}, ${ultimoDesarme.polo}, ${ultimoDesarme.sed}, ${ultimoDesarme.equip}`
         );
@@ -2307,7 +2350,6 @@
 
       // ==================== UTILIDADES DE FORMATAÇÃO ====================
       function formatarDataNumerica(v) {
-        // Converte de YYYY-MM-DD para DD/MM/YYYY
         if (!v) return "";
         const [yyyy, mm, dd] = v.split("-");
         if (!dd || !mm || !yyyy) return "";
@@ -2315,9 +2357,8 @@
       }
 
       function formatarHoraNumerica(v) {
-        // Aceita 6 dígitos: HHMMSS. Se 3-5 dígitos, preenche à esquerda.
         let only = String(v || "").replace(/\D/g, "");
-        if (only.length < 6) only = only.padStart(6, "0"); // ex.: 93512 -> 093512
+        if (only.length < 6) only = only.padStart(6, "0");
         if (only.length !== 6) return "";
         const hh = Number(only.slice(0, 2));
         const mm = Number(only.slice(2, 4));
@@ -2329,7 +2370,6 @@
         )}:${String(ss).padStart(2, "0")}`;
       }
 
-      // Função para formatação em tempo real da hora
       function formatarHoraInput(input) {
         const valor = input.value.replace(/\D/g, "");
         if (valor.length <= 6) {
@@ -2365,7 +2405,6 @@
 
       // ==================== FUNÇÕES DE AÇÃO ====================
 
-      // Função para compartilhar o texto
       function compartilhar() {
         const texto = document.getElementById("saida").textContent;
 
@@ -2374,17 +2413,11 @@
           return;
         }
 
-        // Codifica o texto para URL
         const textoCodificado = encodeURIComponent(texto);
-
-        // Link padrão do WhatsApp (funciona em mobile e desktop)
         const urlWhatsApp = `https://wa.me/?text=${textoCodificado}`;
-
-        // Abre o WhatsApp em nova aba
         window.open(urlWhatsApp, "_blank");
       }
 
-      // Função para copiar texto
       function copiar() {
         const txt = document.getElementById("saida").textContent;
         if (!txt.trim()) {
@@ -2392,7 +2425,6 @@
           return;
         }
 
-        // Método compatível com Teams
         const textarea = document.createElement("textarea");
         textarea.value = txt;
         document.body.appendChild(textarea);
@@ -2402,20 +2434,15 @@
           const success = document.execCommand("copy");
           if (success) {
             alert("Texto copiado para a área de transferência!");
+          } else if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard
+              .writeText(txt)
+              .then(() => alert("Texto copiado para a área de transferência!"))
+              .catch(() => alert("Não foi possível copiar o texto."));
           } else {
-            // Fallback para navegadores modernos
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard
-                .writeText(txt)
-                .then(() =>
-                  alert("Texto copiado para a área de transferência!")
-                )
-                .catch(() => alert("Não foi possível copiar o texto."));
-            } else {
-              alert(
-                "Não foi possível copiar o texto. Selecione e copie manualmente."
-              );
-            }
+            alert(
+              "Não foi possível copiar o texto. Selecione e copie manualmente."
+            );
           }
         } catch (err) {
           console.error("Erro ao copiar:", err);
@@ -2474,7 +2501,6 @@
         if (!prot) erros.push('Selecione "Proteção atuada".');
         if (!nivel) erros.push('Informe "Nível CC" numérico.');
         if (!self) erros.push("Selecione se possui Self Healing.");
-        // Só valida "Atuou corretamente" se Self Healing for "SIM"
         if (self === "SIM" && !correto)
           erros.push("Selecione se atuou corretamente.");
 
@@ -2563,7 +2589,6 @@
         return { erros, data, hora };
       }
 
-      // Função para validar RA C/ SUCESSO
       function validarRaSucesso() {
         const erros = [];
         const regional = document.getElementById("regionalRaSucesso").value;
@@ -2797,7 +2822,6 @@
       }
 
       function aplicarVisual(texto) {
-        // Remove espaços extras no início de cada linha
         texto = texto
           .split("\n")
           .map((l) => l.trimStart())
@@ -2831,7 +2855,6 @@
             return;
           }
 
-          // Limpa erros
           [
             "errDesarme",
             "errFaltaFase",
@@ -2867,10 +2890,7 @@
             const correto = v.correto;
             const obs = document.getElementById("obsDesarme").value.trim();
 
-            // Formata a proteção atuada com as fases selecionadas
             const protecaoComFases = `${prot} ${v.fases}`;
-
-            // Armazena os dados do desarme para reutilização
             armazenarDadosDesarme();
 
             saida = `*${tipoAt} NA DISTRIBUIÇÃO*
@@ -2884,7 +2904,6 @@
       Nível CC: ${nivel}
       Possui Self Healing: ${self}`;
 
-            // Só adiciona "Atuou corretamente" se Self Healing for "SIM"
             if (self === "SIM") {
               saida += `
       Atuou corretamente: ${correto}`;
@@ -2977,7 +2996,6 @@
       *Clientes restabelecidos: ${rest}*
       Causa: ${causa}`;
 
-            // Adiciona ID do defeito apenas se preenchido
             if (idDefeito) {
               saida += `
       ID do defeito: ${idDefeito}`;
@@ -3004,7 +3022,6 @@
               .value.trim();
             const acao = document.getElementById("acaoRaSucesso").value.trim();
 
-            // Formata a proteção atuada com as fases selecionadas
             const protecaoComFases = `${v.prot} ${v.fases}`;
 
             saida = `*INFORMATIVO RA C/ SUCESSO*
@@ -3027,7 +3044,6 @@
             return;
           }
 
-          // Limpa erros
           [
             "errDesarmeTransmissao",
             "errDesarmeLinha",
@@ -3073,7 +3089,6 @@
               .getElementById("obsDesarmeTransmissao")
               .value.trim();
 
-            // Formata a proteção atuada com as fases selecionadas
             const protecaoComFases = `${prot} ${v.fases}`;
 
             saida = `*DESARME NA TRANSMISSÃO*
@@ -3114,7 +3129,6 @@
             const km = document.getElementById("kmDesarmeLinha").value.trim();
             const obs = document.getElementById("obsDesarmeLinha").value.trim();
 
-            // Formata a proteção atuada com as fases selecionadas
             const protecaoComFases = `${prot} ${v.fases}`;
 
             saida = `*PARA DESARME DE LINHA*
@@ -3153,7 +3167,6 @@
             const km = document.getElementById("kmReligamento").value.trim();
             const obs = document.getElementById("obsReligamento").value.trim();
 
-            // Formata a proteção atuada com as fases selecionadas
             const protecaoComFases = `${prot} ${v.fases}`;
 
             saida = `*RELIGAMENTO AUTOMÁTICO COM SUCESSO*
@@ -3234,11 +3247,18 @@
           }
         }
 
+        saida = anexarIncidenteNaSaida(saida);
         document.getElementById("saida").textContent = aplicarVisual(saida);
       }
 
       function limpar() {
         document.getElementById("saida").textContent = "";
+
+        // Limpa campos de incidente
+        const incDist = document.getElementById("incidenteDistribuicao");
+        const incTrans = document.getElementById("incidenteTransmissao");
+        if (incDist) incDist.value = "";
+        if (incTrans) incTrans.value = "";
 
         // Limpa distribuição
         document.getElementById("tipo").value = "";
@@ -3252,7 +3272,6 @@
 
         // Limpa todos inputs dos painéis
         const ids = [
-          // Distribuição
           "tipoAtuacaoDesarme",
           "regionalDesarme",
           "poloDesarme",
@@ -3267,7 +3286,6 @@
           "corretoDesarme",
           "obsDesarme",
 
-          // Falta de Fase
           "tipoAtuacaoFaltaFase",
           "regionalFaltaFase",
           "poloFaltaFase",
@@ -3298,7 +3316,6 @@
           "idDefeitoTotal",
           "obsTotal",
 
-          // RA C/ SUCESSO
           "regionalRaSucesso",
           "poloRaSucesso",
           "sedRaSucesso",
@@ -3310,7 +3327,6 @@
           "compNIXRaSucesso",
           "acaoRaSucesso",
 
-          // Transmissão
           "regionalDesarmeTransmissao",
           "sedDesarmeTransmissao",
           "disjuntorDesarmeTransmissao",
@@ -3373,7 +3389,6 @@
           } else if (el.type === "checkbox") {
             el.checked = false;
           } else if (el.type === "date") {
-            // Define a data atual como padrão
             const today = new Date();
             const yyyy = today.getFullYear();
             const mm = String(today.getMonth() + 1).padStart(2, "0");
@@ -3384,24 +3399,20 @@
           }
         });
 
-        // Limpa as caixas de seleção de fases
         document.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
           cb.checked = false;
         });
 
-        // Limpa os novos campos RL/RD
         document
           .querySelectorAll('input[type="radio"][value="RL"]')
           .forEach((radio) => {
             radio.checked = true;
           });
 
-        // Para cada tipo, altera para mostrar o campo RL
         ["Desarme", "FaltaFase", "Parcial", "Total", "RaSucesso"].forEach(
           (tipo) => {
             alterarTipoEquipamento(tipo);
 
-            // Limpa os selects de linha
             const linhaSelect = document.getElementById(`selectLinha${tipo}`);
             const linhaRDSelect = document.getElementById(
               `selectLinhaRD${tipo}`
@@ -3417,13 +3428,11 @@
                 '<option value="">Selecione a linha</option>';
             }
 
-            // Limpa o campo de número do RD
             const numEquipRD = document.getElementById(`numEquipRD${tipo}`);
             if (numEquipRD) {
               numEquipRD.value = "";
             }
 
-            // Limpa o campo de equipamento
             const equip = document.getElementById(`equip${tipo}`);
             if (equip) {
               equip.value = "";
@@ -3431,20 +3440,15 @@
           }
         );
 
-        // Limpa os dados do último desarme
         ultimoDesarme = null;
-
-        // Resetar a visibilidade dos campos
         toggleAtuouCorretamente("Desarme");
       }
 
       // ==================== INICIALIZAÇÃO ====================
 
       document.addEventListener("DOMContentLoaded", function () {
-        // Configura o estado inicial
         selecionarTipoMensagem("distribuicao");
 
-        // Define a data atual como padrão para todos os campos de data
         const today = new Date();
         const yyyy = today.getFullYear();
         const mm = String(today.getMonth() + 1).padStart(2, "0");
@@ -3455,19 +3459,24 @@
           input.value = todayStr;
         });
 
-        // Inicializar a visibilidade dos campos "Atuou corretamente"
         toggleAtuouCorretamente("Desarme");
 
-        // Configurar RL como padrão para todos os tipos
         ["Desarme", "FaltaFase", "Parcial", "Total", "RaSucesso"].forEach(
           (tipo) => {
             alterarTipoEquipamento(tipo);
           }
         );
 
-        // ==================== CONFIGURAÇÃO DE EVENT LISTENERS ====================
+        // Restringe campos de incidente a apenas números
+        ["incidenteDistribuicao", "incidenteTransmissao"].forEach((id) => {
+          const input = document.getElementById(id);
+          if (input) {
+            input.addEventListener("input", function () {
+              sanitizarApenasNumerosInput(this);
+            });
+          }
+        });
 
-        // Botões de seleção de tipo de mensagem
         document.querySelectorAll(".tab-button").forEach((button) => {
           button.addEventListener("click", function () {
             const tipo = this.getAttribute("data-tipo");
@@ -3475,7 +3484,6 @@
           });
         });
 
-        // Botões de ação principais
         document.querySelectorAll("[data-action]").forEach((button) => {
           button.addEventListener("click", function () {
             const action = this.getAttribute("data-action");
@@ -3501,17 +3509,14 @@
           });
         });
 
-        // Event listeners para selects de distribuição
         document
           .getElementById("tipo")
           .addEventListener("change", onTipoChange);
 
-        // Event listeners para selects de transmissão
         document
           .getElementById("tipoTransmissao")
           .addEventListener("change", onTipoTransmissaoChange);
 
-        // Event listeners para selects de regional (Distribuição)
         ["Desarme", "FaltaFase", "Parcial", "Total", "RaSucesso"].forEach(
           (tipo) => {
             const regionalSelect = document.getElementById(`regional${tipo}`);
@@ -3564,7 +3569,6 @@
           }
         );
 
-        // Event listeners para radio buttons de tipo de equipamento
         ["Desarme", "FaltaFase", "Parcial", "Total", "RaSucesso"].forEach(
           (tipo) => {
             const radioButtons = document.querySelectorAll(
@@ -3578,7 +3582,6 @@
           }
         );
 
-        // Event listeners para inputs de hora
         document
           .querySelectorAll('input[placeholder*="93512"]')
           .forEach((input) => {
@@ -3587,7 +3590,6 @@
             });
           });
 
-        // Event listeners para inputs de número de equipamento RD
         ["Desarme", "FaltaFase", "Parcial", "Total", "RaSucesso"].forEach(
           (tipo) => {
             const input = document.getElementById(`numEquipRD${tipo}`);
